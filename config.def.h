@@ -1,5 +1,5 @@
 /*
-bread's dwm build
+bread's dwm build and FestBy's fork
 
 patches applied (incl. some slight changes):
 
@@ -20,16 +20,19 @@ dwm-sticky-6.5.diff ----- make a window follow from tag to tag
 dwm-swallow-6.3.diff ----- terminal swallows launched programs
 dwm-vanitygaps-6.2.diff ----- gaps are functional: your eye is less inclined to drift while working.
 dwm-xrdb-6.4.diff - xresource database colors
+
+Also added function named centerfixed which on MODKEY + Button2 make window tiled and center, if it was floating 
 */
 
 /* appearance */
+#include <X11/X.h>
 static unsigned int borderpx        = 1;        /* border pixel of windows */
 static unsigned int snap            = 32;       /* snap pixel */
-static const unsigned int gappih    = 20;       /* horiz inner gap between windows */
-static const unsigned int gappiv    = 20;       /* vert inner gap between windows */
-static const unsigned int gappoh    = 20;       /* horiz outer gap between windows and screen edge */
-static const unsigned int gappov    = 30;       /* vert outer gap between windows and screen edge */
-static       int smartgaps          = 0;        /* 1 means no outer gap when there is only one window */
+static const unsigned int gappih    = 0;       /* horiz inner gap between windows */ //20
+static const unsigned int gappiv    = 0;       /* vert inner gap between windows */ //20
+static const unsigned int gappoh    = 0;       /* horiz outer gap between windows and screen edge */ //20
+static const unsigned int gappov    = 0;       /* vert outer gap between windows and screen edge */ //30
+static       int smartgaps          = 1;        /* 1 means no outer gap when there is only one window */
 static const int swallowfloating    = 0;        /* 1 means swallow floating windows by default */
 static int showbar                  = 1;        /* 0 means no bar */
 static const int showtitle          = 1;        /* 0 means no title */
@@ -40,7 +43,7 @@ static const int showfloating       = 0;        /* 0 means no floating indicator
 static int topbar                   = 1;        /* 0 means bottom bar */
 
 static char dmenufont[]             = "monospace:size=10";
-static const char *fonts[]          = { "monospace:size=10", "Hack Nerd Font Mono:size=16", "NotoColorEmoji:pixelsize=14:antialias=true:autohint=true"  };
+static const char *fonts[]          = { "monospace:size=10", "Hack Nerd Font Mono:size=16", "NotoColorEmoji:pixelsize=14:antialias=false:autohint=true"  };
 
 /* default colors used if xrdb is not loaded */
 static char normbgcolor[]           = "#2e3440";
@@ -63,6 +66,7 @@ static char *colors[][3] = {
 };
 
 
+
 /* tagging */
 static const char *tags[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
 // static const char *tags[] = { "󰎤", "󰎧", "󰎪", "󰎭", "󰎱", "󰎳", "󰎶", "󰎹", "󰎼" };
@@ -79,7 +83,7 @@ static const Rule rules[] = {
 };
 
 #include "vanitygaps.c"
-
+#include "X11/XF86keysym.h"
 
 /* layout(s) */
 static const float mfact     = 0.55; /* factor of master area size [0.05..0.95] */
@@ -121,13 +125,12 @@ static const Layout layouts[] = { /* alt glyphs: 󱡗 󱏋 */
 #define GTKCMD(cmd) { .v = (const char*[]){ "/usr/bin/gtk-launch", cmd, NULL } }
 
 #define STATUSBAR "dwmblocks"
-#define BROWSER "qutebrowser"
+#define BROWSER "firefox"
 
 /* commands */
 static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
 static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", normbgcolor, "-nf", normfgcolor, "-sb", selbordercolor, "-sf", selfgcolor, NULL };
 static const char *termcmd[]  = { "st", NULL };
-
 
 static const Arg tagexec[] = { /* spawn application when tag is middle-clicked */
 	{ .v = termcmd }, /* 1 */
@@ -153,23 +156,23 @@ static const Key keys[] = {
 	{ MODKEY|ControlMask,           XK_i,      incnmaster,     {.i = -1 } }, /* decrease # of master windows */
 	{ MODKEY,                       XK_h,      setmfact,       {.f = -0.05} },
 	{ MODKEY,                       XK_l,      setmfact,       {.f = +0.05} },
-
+    
 
 	{ MODKEY,                       XK_Tab,    view,           {0} },
 	{ MODKEY,                       XK_0,      view,           {.ui = ~0 } },
 	{ MODKEY|ShiftMask,             XK_0,      tag,            {.ui = ~0 } },
 
-
+    { MODKEY|ShiftMask,             XK_p,       spawn,          SHCMD("systemctl poweroff") },
 	{ MODKEY|ControlMask|ShiftMask, XK_q,		quit,			{1} },  /* refresh dwm (restartsig) */
 	{ MODKEY|ShiftMask,				XK_BackSpace, quit,			{0} }, /* quit dwm */
 	{ MODKEY,						XK_q,		killclient,     {0} }, /* quit window */
 	{ MODKEY|ShiftMask,				XK_q,		killclient,     {.ui = 1} },  /* kill all windows besides current */
-    /* { MODKEY|ShiftMask|ControlMask,  XK_q,	killclient,     {.ui = 2} }, */
-	{ MODKEY|ControlMask,			XK_backslash, xrdb,			{.v = NULL } }, /* refresh xrdb; run this when setting new colors */
+//  { MODKEY|ShiftMask|ControlMask, XK_q,   	killclient,     {.ui = 2} },
+    { MODKEY|ControlMask,			XK_backslash, xrdb,			{.v = NULL } }, /* refresh xrdb; run this when setting new colors */
 
 
-	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[0]} },
-	{ MODKEY,						XK_f,	   togglefullscreen, {0} }, /* focus fullscreen patch */
+//	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[0]} },
+	{ MODKEY|ShiftMask,				XK_f,	   togglefullscreen, {0} }, /* focus fullscreen patch */
 	{ MODKEY|ShiftMask,				XK_m,      setlayout,      {.v = &layouts[2]} }, /* monacle */
 	{ MODKEY,						XK_s,      setlayout,      {.v = &layouts[3]} }, /* spiral */
 	{ MODKEY|ShiftMask,				XK_t,      setlayout,      {.v = &layouts[4]} }, /* dwindle */
@@ -187,8 +190,8 @@ static const Key keys[] = {
 	{ MODKEY|ShiftMask,		XK_bracketleft,    tagmon,         {.i = +1 } },
 
 /* gaps control */
-	{ MODKEY,					XK_minus,  incrgaps,       {.i = -3 } }, /* all */
-	{ MODKEY,					XK_equal,  incrgaps,       {.i = +3 } },
+	{ MODKEY,					    XK_minus,  incrgaps,       {.i = -3 } }, /* all */
+	{ MODKEY,					    XK_equal,  incrgaps,       {.i = +3 } },
 	{ MODKEY|Mod1Mask,              XK_i,      incrigaps,      {.i = +1 } }, /* inner */
 	{ MODKEY|Mod1Mask|ShiftMask,    XK_i,      incrigaps,      {.i = -1 } },
 	{ MODKEY|Mod1Mask,              XK_o,      incrogaps,      {.i = +1 } }, /* outer */
@@ -225,44 +228,61 @@ static const Key keys[] = {
 	{ MODKEY|ControlMask,			XK_r,      togglebarlt,    {0} },
 	{ MODKEY|ControlMask,			XK_f,      togglebarfloat, {0} },
 
-
 /* application bindings */
-	{ MODKEY,			XK_m,          spawn,      {.v = (const char*[]){ "st", "-e", "termusic", NULL } } },
+//	{ MODKEY,			XK_m,          spawn,      {.v = (const char*[]){ "st", "-e", "termusic", NULL } } },
 	{ MODKEY,			XK_w,          spawn,      {.v = (const char*[]){ BROWSER, NULL } } },
-	{ MODKEY,			XK_f,          spawn,      {.v = (const char*[]){ "st", "-e", "fff", NULL } } },
-	{ MODKEY,			XK_n,          spawn,      {.v = (const char*[]){ "st", "-e", "nvim", NULL } } },
-	{ MODKEY|ShiftMask,	XK_h,          spawn,      {.v = (const char*[]){ "st", "-e", "htop", NULL } } },
-	{ MODKEY,			XK_p,          spawn,      {.v = (const char*[]){ "darktable", NULL } } },
+//	{ MODKEY,			XK_f,          spawn,      {.v = (const char*[]){ "st", "-e", "fff", NULL } } },
+    { MODKEY,           XK_r,          spawn,      {.v = (const char*[]){ "st", "-e", "ranger", NULL } } },
+    { MODKEY,           XK_t,          spawn,      {.v = (const char*[]){ "thunar", NULL } } },
+    { MODKEY,			XK_n,          spawn,      {.v = (const char*[]){ "st", "-e", "nvim", NULL } } },
+//  { MODKEY|ShiftMask,	XK_h,          spawn,      {.v = (const char*[]){ "st", "-e", "htop", NULL } } },
+    { MODKEY,           XK_b,          spawn,      {.v = (const char*[]){ "st", "-e", "btop", NULL } } },
+    //	{ MODKEY,			XK_p,          spawn,      {.v = (const char*[]){ "darktable", NULL } } },
 
 
 /* script launch bindings */
-	{ MODKEY|ShiftMask,		XK_n,      spawn,       {.v = (const char*[]){ "dmenunotes", NULL } } },
-	{ MODKEY,				XK_v,      spawn,       {.v = (const char*[]){ "cliphist", "sel", NULL } } },
-	{ MODKEY,				XK_c,      spawn,       {.v = (const char*[]){ "cliphist", "add", NULL } } },
-	{ MODKEY|ShiftMask,		XK_a,      spawn,       {.v = (const char*[]){ "dmenuvids", NULL } } },
-	{ MODKEY|ControlMask,	XK_a,      spawn,       {.v = (const char*[]){ "dmenuaudioswitch", NULL } } },
-	{ MODKEY|ShiftMask,		XK_d,      spawn,       {.v = (const char*[]){ "rip", NULL } } },
-	{ MODKEY,				XK_r,      spawn,       {.v = (const char*[]){ "rec", NULL } } },
-	{ MODKEY|ShiftMask,		XK_grave,  spawn,       {.v = (const char*[]){ "define", NULL } } },
-	{ MODKEY|ShiftMask,		XK_w,      spawn,       {.v = (const char*[]){ "wallpapermenu", NULL } } },
-	{ MODKEY,				XK_F1,     spawn,       SHCMD("screenshot") },
-	{ MODKEY|ShiftMask,		XK_F1,     spawn,       SHCMD("screenshot color") },
-	{ MODKEY,				XK_F2,     spawn,       {.v = (const char*[]){ "vb", NULL } } },
-	{ MODKEY|ShiftMask,		XK_F2,     spawn,       {.v = (const char*[]){ "dmenutemp", NULL } } },
-	{ MODKEY,				XK_F3,     spawn,       {.v = (const char*[]){ "phototransfer", NULL } } },
+    { MODKEY,               XK_p,      spawn,       {.v = (const char*[]){ "dmenu_pw-mode", NULL } } },
+    { MODKEY|ShiftMask,		XK_n,      spawn,       {.v = (const char*[]){ "dmenu_notes", NULL } } },
+	{ MODKEY,				XK_v,      spawn,       {.v = (const char*[]){ "dmenu_cliphist", "sel", NULL } } },
+	{ MODKEY,				XK_c,      spawn,       {.v = (const char*[]){ "dmenu_cliphist", "add", NULL } } },
+    { MODKEY|ControlMask,   XK_m,      spawn,       {.v = (const char*[]){ "dmenu_mount", NULL } } },
+//  { MODKEY|ShiftMask,		XK_a,      spawn,       {.v = (const char*[]){ "dmenuvids", NULL } } },
+    { MODKEY|ControlMask,   XK_a,      spawn,       {.v = (const char*[]){ "dmenu_audioswitch", NULL } } },
+//	{ MODKEY|ShiftMask,		XK_d,      spawn,       {.v = (const char*[]){ "rip", NULL } } },
+//	{ MODKEY,				XK_r,      spawn,       {.v = (const char*[]){ "rec", NULL } } },
+	{ MODKEY|ShiftMask,     XK_grave,  spawn,       {.v = (const char*[]){ "define_word", NULL } } },
+    { MODKEY,               XK_grave,  spawn,       {.v = (const char*[]){ "translate_word", NULL } } },
+    { MODKEY|ShiftMask,		XK_w,      spawn,       {.v = (const char*[]){ "wallpapermenu", NULL } } },
+	{ ControlMask,			XK_Print,  spawn,       SHCMD("screenshot") },
+//	{ MODKEY|ShiftMask,		XK_F1,     spawn,       SHCMD("screenshot color") },
+    { 0,                    XK_Print,  spawn,       {.v = (const char *[]){ "flameshot", "gui", NULL } } },
+//	{ MODKEY,				XK_F2,     spawn,       {.v = (const char*[]){ "vb", NULL } } },
+//	{ MODKEY|ShiftMask,		XK_F2,     spawn,       {.v = (const char*[]){ "dmenutemp", NULL } } },
+//	{ MODKEY,				XK_F3,     spawn,       {.v = (const char*[]){ "phototransfer", NULL } } },
 
+
+/* Fn bindings: set-sink-volume & brightness */
+    { 0, XF86XK_AudioMute,             spawn,       SHCMD("pactl set-sink-mute @DEFAULT_SINK@ toggle && pkill -RTMIN+4 dwmblocks") },
+    { 0, XF86XK_AudioLowerVolume,      spawn,       SHCMD("pactl set-sink-volume @DEFAULT_SINK@ -5% && pkill -RTMIN+4 dwmblocks") },
+    { 0, XF86XK_AudioRaiseVolume,      spawn,       SHCMD("pactl set-sink-volume @DEFAULT_SINK@ +5% && pkill -RTMIN+4 dwmblocks") },
+    { 0, XF86XK_MonBrightnessUp,       spawn,       SHCMD("brightnessctl set +5% && pkill -RTMIN+5 dwmblocks") },
+    { 0, XF86XK_MonBrightnessDown,     spawn,       SHCMD("brightnessctl set 5%- && pkill -RTMIN+5 dwmblocks") },
+    { MODKEY, XF86XK_MonBrightnessDown, spawn,      {.v = (const char*[]){ "xset", "dpms", "force", "off", NULL } } }, // Turn off monitor
 
 /* other bindings */
-	{ MODKEY,				XK_F12,    spawn,       SHCMD("playerctl -p termusic next") },
-	{ MODKEY,				XK_F11,    spawn,       SHCMD("playerctl -p termusic play-pause") },
-	{ MODKEY|ShiftMask,		XK_F11,    spawn,       SHCMD("playerctl play-pause") },
-	{ MODKEY,				XK_F10,    spawn,       SHCMD("playerctl -p termusic previous") },
-	{ MODKEY|ShiftMask,		XK_F8,     spawn,       SHCMD("slock systemctl suspend -i") },
-	{ MODKEY,				XK_F8,     spawn,       SHCMD("slock") },
-	{ MODKEY,				XK_F7,     spawn,       SHCMD("status-timer") },
-	{ MODKEY|ShiftMask,		XK_F7,     spawn,       SHCMD("status-timer cleanup") },
-	{ MODKEY,				XK_F6,     spawn,       SHCMD("amixer -D pulse sset Master 5%+") },
-	{ MODKEY,				XK_F5,     spawn,       SHCMD("amixer -D pulse sset Master 5%-") },
+//	{ MODKEY,				XK_F12,    spawn,       SHCMD("playerctl -p termusic next") },
+//	{ MODKEY,				XK_F11,    spawn,       SHCMD("playerctl -p termusic play-pause") },
+//	{ MODKEY|ShiftMask,		XK_F11,    spawn,       SHCMD("playerctl play-pause") },
+//	{ MODKEY,				XK_F10,    spawn,       SHCMD("playerctl -p termusic previous") },
+	{ MODKEY|ShiftMask,		XK_F8,     spawn,       SHCMD("slock systemctl suspend -i") }, // pc sleep
+	{ MODKEY,				XK_F8,     spawn,       SHCMD("slock") }, // pc block
+//	{ MODKEY,				XK_F7,     spawn,       SHCMD("status-timer") },
+//	{ MODKEY|ShiftMask,		XK_F7,     spawn,       SHCMD("status-timer cleanup") },
+//	{ MODKEY,				XK_F6,     spawn,       SHCMD("amixer -D pulse sset Master 5%+") },
+//	{ MODKEY,				XK_F5,     spawn,       SHCMD("amixer -D pulse sset Master 5%-") },
+    { Mod1Mask,             XK_Shift_L,spawn,       {.v = (const char*[]){ "toggle-kb.sh", NULL } } }, // change keyboard layout
+    { Mod1Mask,             XK_Shift_R,spawn,       {.v = (const char*[]){ "toggle-kb.sh", NULL } } },
+    { MODKEY,               XK_period, spawn,       SHCMD("rofi -modi emoji -show emoji") },
 };
 
 
@@ -280,7 +300,8 @@ static const Button buttons[] = {
 	{ ClkStatusText,		ShiftMask,	Button1,	sigstatusbar,	{.i = 6} },
 #endif
 
-	{ ClkStatusText,        ShiftMask,	Button3,	spawn,          SHCMD("st -e nvim ~/.local/src/dwmblocks/blocks.h") },
+	{ ClkStatusText,        ShiftMask,	Button3,	spawn,          SHCMD("st -e nvim ~/dwmblocks-async/config.h") },
+    { ClkRootWin,           0,          Button2,    spawn,          SHCMD("st") },
 	{ ClkClientWin,			MODKEY,		Button1,	movemouse,      {0} }, /* left click */
 	{ ClkClientWin,			MODKEY,		Button2,	defaultgaps,    {0} }, /* middle click */
 	{ ClkClientWin,			MODKEY,		Button3,	resizemouse,    {0} }, /* right click */
@@ -290,5 +311,6 @@ static const Button buttons[] = {
 	{ ClkTagBar,			0,			Button3,	toggleview,     {0} },
 	{ ClkTagBar,			MODKEY,		Button1,	tag,            {0} },
 	{ ClkTagBar,			MODKEY,		Button3,	toggletag,      {0} },
-	{ ClkRootWin,			0,			Button2,	togglebar,      {0} }, /* hide bar */
+//	{ ClkRootWin,			0,			Button2,	togglebar,      {0} }, /* hide bar */
+    { ClkClientWin,         MODKEY,     Button2,    centerfixed, {0} }, // make window tiled and center, if it was floating 
 };
